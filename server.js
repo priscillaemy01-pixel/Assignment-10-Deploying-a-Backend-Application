@@ -98,6 +98,11 @@ function authenticateToken(req, res, next) {
   }
 }
 
+app.get('/api/health', async (req, res) => {
+  await sequelize.authenticate();
+  return res.json({ status: 'ok', service: 'tasks-api' });
+});
+
 app.post('/api/register', async (req, res) => {
   const body = req.body || {};
   const emailValue = typeof body.email === 'string'
