@@ -2,16 +2,29 @@
 
 ## Run locally
 
-Install dependencies and start the API from the project directory:
+Install dependencies from the project directory:
 
 ```powershell
 npm.cmd install
+```
+
+The app reads `DB_NAME` from `.env` and creates the SQLite database and tables
+when the server starts. With `DB_NAME=tasks.db`, the file is `tasks.db` in the
+project root. You can also initialize and seed it explicitly:
+
+```powershell
+$env:NODE_ENV = 'development'
+npm.cmd run setup
+npm.cmd run seed
 npm.cmd start
 ```
 
-The server listens on `http://localhost:3000` by default and creates the SQLite
-database automatically. Set `PORT` and `JWT_SECRET` in `.env` for local or
-production configuration. Do not commit `.env`.
+The seed command creates a development account (`demo@example.com` /
+`DemoPass123!`) and sample tasks. Seeding is disabled when `NODE_ENV` is
+`production`.
+
+The server listens on `http://localhost:3000` by default. Set `PORT`,
+`JWT_SECRET`, `JWT_EXPIRES_IN`, and `DB_NAME` in `.env`. Do not commit `.env`.
 
 ## API
 

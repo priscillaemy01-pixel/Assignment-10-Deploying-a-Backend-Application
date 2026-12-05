@@ -13,13 +13,17 @@ app.use(express.json({ limit: '100kb' }));
 
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
 if (!JWT_SECRET) {
   throw new Error('JWT_SECRET must be set in the environment.');
 }
 
+const databaseFile = process.env.DB_NAME || 'tasks.db';
 const sequelize = new Sequelize({
   dialect: 'sqlite',
-  storage: process.env.DB_STORAGE || path.join(__dirname, 'database.sqlite'),
+  storage: process.env.DB_STORAGE || (
+    path.isAbsolute(databaseFile) ? databaseFile : path.join(__dirname, databaseFile)
+  ),
   logging: false
 });
 
@@ -156,7 +160,7 @@ app.post('/api/login', async (req, res) => {
 
   const token = jwt.sign({}, JWT_SECRET, {
     subject: String(user.id),
-    expiresIn: '1h'
+    expiresIn: JWT_EXPIRES_IN
   });
   return res.json({ token, user: publicUser(user) });
 });
