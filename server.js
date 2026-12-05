@@ -6,6 +6,7 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { DataTypes, Sequelize, UniqueConstraintError } = require('sequelize');
+const { version } = require('./package.json');
 
 const app = express();
 app.use(cors());
@@ -98,10 +99,29 @@ function authenticateToken(req, res, next) {
   }
 }
 
-app.get('/api/health', async (req, res) => {
+app.get('/', (req, res) => {
+  return res.json({
+    message: 'Welcome to Task Management API',
+    version,
+    endpoints: {
+      health: '/health',
+      register: 'POST /api/register',
+      login: 'POST /api/login',
+      tasks: 'GET /api/tasks (requires auth)',
+      createTask: 'POST /api/tasks (requires auth)',
+      updateTask: 'PUT /api/tasks/:id (requires auth)',
+      deleteTask: 'DELETE /api/tasks/:id (requires auth)'
+    }
+  });
+});
+
+async function healthCheck(req, res) {
   await sequelize.authenticate();
   return res.json({ status: 'ok', service: 'tasks-api' });
-});
+}
+
+app.get('/health', healthCheck);
+app.get('/api/health', healthCheck);
 
 app.post('/api/register', async (req, res) => {
   const body = req.body || {};
@@ -197,6 +217,58 @@ app.post('/api/tasks', authenticateToken, async (req, res) => {
     userId: req.userId
   });
   return res.status(201).json(task);
+});
+
+app.put('/api/tasks/:id', authenticateToken, async (req, res) => {
+  const taskId = Number(req.params.id);
+  if (!Number.isSafeInteger(taskId) || taskId < 1) {
+    return res.status(400).json({ error: 'Task ID must be a positive integer.' });
+  }
+
+  const body = req.body || {};
+  const updates = {};
+  if (Object.prototype.hasOwnProperty.call(body, 'title')) {
+    if (typeof body.title !== 'string' || body.title.trim().length === 0 || body.title.length > 255) {
+      return res.status(400).json({ error: 'Title must be between 1 and 255 characters.' });
+    }
+    updates.title = body.title.trim();
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'description')) {
+    if (typeof body.description !== 'string') {
+      return res.status(400).json({ error: 'Description must be a string.' });
+    }
+    updates.description = body.description || null;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'completed')) {
+    if (typeof body.completed !== 'boolean') {
+      return res.status(400).json({ error: 'Completed must be a boolean.' });
+    }
+    updates.completed = body.completed;
+  }
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({ error: 'Provide at least one task field to update.' });
+  }
+
+  const task = await Task.findOne({ where: { id: taskId, userId: req.userId } });
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found.' });
+  }
+  await task.update(updates);
+  return res.json(task);
+});
+
+app.delete('/api/tasks/:id', authenticateToken, async (req, res) => {
+  const taskId = Number(req.params.id);
+  if (!Number.isSafeInteger(taskId) || taskId < 1) {
+    return res.status(400).json({ error: 'Task ID must be a positive integer.' });
+  }
+
+  const task = await Task.findOne({ where: { id: taskId, userId: req.userId } });
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found.' });
+  }
+  await task.destroy();
+  return res.json({ message: 'Task deleted successfully.' });
 });
 
 app.use((req, res) => {

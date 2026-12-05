@@ -30,11 +30,15 @@ The server listens on `http://localhost:3000` by default. Set `PORT`,
 
 Use `Content-Type: application/json` for POST requests.
 
+### API index
+
+`GET /` returns the API welcome message, version, and endpoint directory.
+
 ### Health check
 
-`GET /api/health` is public and returns `{ "status": "ok", "service": "tasks-api" }`
-when the API and database are available. Use this endpoint to verify a local
-server or a Render deployment.
+`GET /health` and `GET /api/health` are public and return
+`{ "status": "ok", "service": "tasks-api" }` when the API and database are
+available. Use either endpoint to verify a local server or a Render deployment.
 
 ### Register
 
@@ -77,3 +81,7 @@ by `/api/login`.
 ```
 
 The title is required; description and completed are optional.
+
+`PUT /api/tasks/:id` updates the provided task fields. `DELETE /api/tasks/:id`
+deletes a task. Both routes require the same Bearer Token authorization and only
+allow access to the authenticated user's tasks.
