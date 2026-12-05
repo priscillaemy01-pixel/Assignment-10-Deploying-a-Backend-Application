@@ -1,5 +1,9 @@
 # Assignment-10-Deploying-a-Backend-Application
 
+## Deployment
+
+Live API: https://assignment-10-deploying-a-backend-v6ta.onrender.com/
+
 ## Run locally
 
 Install dependencies from the project directory:
